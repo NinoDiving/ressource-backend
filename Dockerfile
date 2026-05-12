@@ -1,10 +1,21 @@
-FROM python:3.13-slim
+FROM node:22-alpine
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# 1. Optimisation du cache : Installation des dépendances uniquement si package.json change
+COPY package*.json ./
+RUN npm install
 
-EXPOSE 8000
+# 2. Copie du schéma Prisma et génération du client
+COPY prisma ./prisma/
+RUN npx prisma generate
 
-CMD ["fastapi", "dev", "main.py", "--host", "0.0.0.0", "--port", "8000"]
+# 3. Copie de tout le reste du code
+COPY . .
+
+# 4. Build de l'application
+RUN npm run build
+
+# 5. Exposition et démarrage
+EXPOSE 3000
+CMD ["npm", "run", "start:prod"]

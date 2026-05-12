@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             Int            @id @default(autoincrement())
+  name           String
+  mail           String         @unique
+  password       String
+  isActive       Boolean        @default(true) @map("is_active")
+  roleId         Int            @map("role_id")
+  role           Role           @relation(fields: [roleId], references: [id])
+  comments       Comment[]
+  resources      Resource[]
+  conversations  Conversation[] @relation("UserConversations")
+  messages       Message[]
+  favorites      Favorite[]
+
+  @@map("User")
+}
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+
+  @@map("Role")
+}
+
+model Comment {
+  id               Int      @id @default(autoincrement())
+  content          String
+  insertionTime    DateTime @default(now()) @map("insertion_time")
+  modificationTime DateTime @updatedAt @map("modification_time")
+  userId           Int      @map("user_id")
+  user             User     @relation(fields: [userId], references: [id])
+  resourceId       Int      @map("ressource_id")
+  resource         Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  parentId         Int?     @map("parent_id")
+  parent           Comment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies          Comment[] @relation("CommentReplies")
+  isSuspended      Boolean  @default(false) @map("is_suspended")
+
+  @@map("Comment")
+}
+
+model Resource {
+  id               Int      @id @default(autoincrement())
+  title            String
+  description      String
+  content          String
+  nbrVisualized    Int      @default(0) @map("nbr_visualized")
+  isSuspended      Boolean  @default(false) @map("is_supended")
+  isDrafted        Boolean  @default(true) @map("is_drafted")
+  insertionTime    DateTime @default(now()) @map("insertion_time")
+  modificationTime DateTime @updatedAt @map("modification_time")
+  imageUrl         String?  @map("image_url")
+  userId           Int      @map("user_id")
+  user             User     @relation(fields: [userId], references: [id])
+  typeId           Int      @map("type_id")
+  type             Type     @relation(fields: [typeId], references: [id])
+  categoryId       Int      @map("category_id")
+  category         Category @relation(fields: [categoryId], references: [id])
+  comments         Comment[]
+  resourceConversations ResourceConversation[]
+  isValidated      Boolean  @default(false) @map("is_validated")
+  favorites        Favorite[]
+
+  @@map("Resource")
+}
+
+model Favorite {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceId Int      @map("resource_id")
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@map("Favorite")
+}
+
+model Type {
+  id        Int        @id @default(autoincrement())
+  name      String
+  resources Resource[]
+
+  @@map("Type")
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String
+  resources Resource[]
+
+  @@map("Category")
+}
+
+model ResourceConversation {
+  id             Int          @id @default(autoincrement())
+  conversationId Int          @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  resourceId     Int          @map("resource_id")
+  resource       Resource     @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@map("Resource_Conversation")
+}
+
+model Conversation {
+  id                    Int                    @id @default(autoincrement())
+  title                 String?
+  createdAt             DateTime               @default(now()) @map("created_at")
+  participants          User[]                 @relation("UserConversations")
+  messages              Message[]
+  resourceConversations ResourceConversation[]
+
+  @@map("Conversation")
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  text           String
+  createdAt      DateTime     @default(now()) @map("created_at")
+  senderId       Int          @map("sender_id")
+  sender         User         @relation(fields: [senderId], references: [id])
+  conversationId Int          @map("conversation_id")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("Message")
+}

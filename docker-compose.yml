@@ -1,18 +1,46 @@
 services:
-  backend:
-    build: .
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ressource_backend
     ports:
-      - "8000:8000"
+      - "3001:3000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ressource_network
+    command: sh -c "npx prisma generate && npm run start:dev"
     volumes:
       - .:/app
-    env_file:
-      - .env
+      - /app/node_modules
+      - ./uploads:/app/uploads
+
+  db:
+    image: postgres:17-alpine
+    container_name: ressource_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-ressource_db}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ressource_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
-      - backend
+      - ressource_network
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
 networks:
-  backend:
-    enable_ipv6: true
-    ipam:
-      config:
-        - subnet: fd00::/80
+  ressource_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
